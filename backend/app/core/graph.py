@@ -28,6 +28,10 @@ def merge_travel_intent(old: Optional[TravelIntentReport], new: TravelIntentRepo
             old_val = updated_data.get(key) or {}
             old_val.update(value)
             updated_data[key] = old_val
+        elif isinstance(value, list):
+            # 列表去重合并
+            old_list = updated_data.get(key) or []
+            updated_data[key] = old_list + [v for v in value if v not in old_list]
         else:
             # 普通字段直接覆盖
             updated_data[key] = value
@@ -122,7 +126,7 @@ graph_builder.add_conditional_edges(
     },
 )
 
-tool_node = ToolNode(tools=tools)
+tool_node = ToolNode(tools=tools,handle_tool_errors=True)
 graph_builder.add_node("tools",tool_node)
 graph_builder.add_edge("tools", "meta_agent")
 
@@ -155,7 +159,7 @@ def print_stream(stream):
 #             # 打印消息
 #             last_msg.pretty_print()
             
-#             # 💡 华为实习面试加分点：展示状态机的实时演进
+#             # 展示状态机的实时演进
 #             if event.get("travel_intent"):
 #                 print(f"核心状态更新 [TravelIntent]: {event['travel_intent'].destination} | {event['travel_intent'].start_date}")
 

@@ -103,9 +103,9 @@ def travel_intent_metric(gold, pred, trace=None):
     # 出发地
     if token_set_ratio(gold.origin,pred.origin)>85:
         score += base_weight * 0.4
-    if gold.person_count is None and gold.person_count is None:
+    if gold.person_count is None and pred.person_count is None:
         score += base_weight * 0.3
-    if gold.person_count == pred.person_count:
+    elif gold.person_count == pred.person_count:
         score += base_weight * 0.3
 
     if gold.budget_per_person is None and pred.budget_per_person is None:
