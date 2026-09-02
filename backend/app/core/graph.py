@@ -155,7 +155,7 @@ def print_stream(stream):
 #             # 打印消息
 #             last_msg.pretty_print()
             
-#             # 💡 华为实习面试加分点：展示状态机的实时演进
+#  
 #             if event.get("travel_intent"):
 #                 print(f"核心状态更新 [TravelIntent]: {event['travel_intent'].destination} | {event['travel_intent'].start_date}")
 
