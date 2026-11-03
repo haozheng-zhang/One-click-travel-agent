@@ -50,7 +50,7 @@ class TravelIntentReport(BaseModel):
     auto_filled_fields: set[str]|None = Field(default_factory=set, description="自动逻辑推断补全的字段列表")
 
 class TravelIntentInput(BaseModel):
-    query: str = Field(description="用户最近一条关于旅行意图的原始自然语言描述")
+    query: str = Field(description="用户已确认的旅行需求；多轮场景合并历史已确认信息和本轮修订，以最新信息为准，不包含未被用户确认的助手建议")
 
 class TravelIntentSignature(dspy.Signature):
     """

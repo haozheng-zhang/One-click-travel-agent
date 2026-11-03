@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <link rel="icon" href="data:,">
     <title>Agent Debug Console</title>
     <style>
         /* 仅保留基础排版，确保在手机和电脑上都能看清 */
@@ -18,7 +19,9 @@
 <body>
 
     <h2>✈️ Agent 调试控制台</h2>
-    <p class="status">目标后端: <code id="api-url">http://localhost:8000</code></p>
+    <p class="status">目标后端: <code id="api-url"></code> · <a href="/docs">API 文档</a></p>
+    <p id="health" class="status">正在检查后端配置...</p>
+    <p class="status">每次提交为独立请求。景点与票务服务尚未接入真实数据。</p>
 
     <!-- 输入区域 -->
     <div>
@@ -27,6 +30,7 @@
     </div>
     
     <button id="submitBtn">解析意图</button>
+    <button id="agentBtn">运行完整 Agent</button>
     <button id="clearBtn">清空</button>
 
     <!-- 结果区域 -->
@@ -37,11 +41,19 @@
 
     <script>
         const submitBtn = document.getElementById('submitBtn');
+        const agentBtn = document.getElementById('agentBtn');
         const clearBtn = document.getElementById('clearBtn');
         const userInput = document.getElementById('userInput');
         const resultDiv = document.getElementById('result');
         const resStatus = document.getElementById('resStatus');
         const resContent = document.getElementById('resContent');
+        document.getElementById('api-url').textContent = location.origin;
+        fetch('/health').then(response => response.json()).then(data => {
+            document.getElementById('health').textContent =
+                `后端已启动 · 模型配置：${data.llm_configured ? '已填写' : '待填写'} · 搜索配置：${data.search_configured ? '已填写' : '待填写'}`;
+        }).catch(() => {
+            document.getElementById('health').textContent = '无法连接后端';
+        });
 
         // 清空功能
         clearBtn.onclick = () => {
@@ -50,7 +62,7 @@
         };
 
         // 提交逻辑
-        submitBtn.onclick = async () => {
+        const submit = async (endpoint) => {
             const input = userInput.value.trim();
             if (!input) return alert("内容不能为空");
 
@@ -59,9 +71,10 @@
             resultDiv.classList.remove('error');
             resStatus.innerText = "⏳ 正在请求中...";
             resContent.innerText = "";
+            submitBtn.disabled = agentBtn.disabled = true;
 
             try {
-                const response = await fetch('http://localhost:8000/api/v1/parse-intent', {
+                const response = await fetch(endpoint, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ user_input: input })
@@ -74,14 +87,18 @@
                     // 格式化输出 JSON，方便调试
                     resContent.innerText = JSON.stringify(data, null, 2);
                 } else {
-                    throw new Error(`Server Error: ${response.status}`);
+                    throw new Error(data.detail ? JSON.stringify(data.detail) : `Server Error: ${response.status}`);
                 }
             } catch (err) {
                 resultDiv.classList.add('error');
                 resStatus.innerText = "❌ 请求失败";
-                resContent.innerText = err.message + "\n\n提示：请检查后端 8000 端口是否启动，并确认跨域(CORS)已开启。";
+                resContent.innerText = err.message;
+            } finally {
+                submitBtn.disabled = agentBtn.disabled = false;
             }
         };
+        submitBtn.onclick = () => submit('/api/v1/parse-intent');
+        agentBtn.onclick = () => submit('/api/v1/chat');
     </script>
 </body>
 </html>

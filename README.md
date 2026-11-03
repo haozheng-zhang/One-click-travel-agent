@@ -11,6 +11,10 @@
 
 - 数据提纯流水线：内置“搜索-解析-结构化”管道，能将非结构化的互联网搜索碎片提炼为强类型的 `WeatherReport` 和 `TravelIntentReport`。
 
+- **漫游旅行界面**：Vue 响应式页面，支持旅行灵感、结构化需求摘要、行程展示、预算表、复制结果和本机历史记录。
+
+- **连续补充**：在结果下方补充城市、日期、人数、预算或偏好。浏览器保存该旅程的对话与状态，并随请求传给后端，更新已有行程；刷新后可从历史记录继续。
+
 你可以从 **`backend/app/core/graph.py`** 开始阅读源码，了解更多项目架构相关信息。
 
 ## 技术栈
@@ -29,36 +33,61 @@
 ## 快速开始
 ### 1. 环境准备
 
+需要 Python 3.12 或以上，以及 Node.js 20.19+ 或 22.12+。
+
 ```bash
 git clone https://github.com/haozheng-zhang/One-click-travel-agent.git
 cd One-click-travel-agent
-# 这里可以创建Python虚拟环境：
-# python -m venv .venv
-# source .venv/bin/activate
+python -m venv .venv
+source .venv/bin/activate # Windows PowerShell: .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 ### 2. 配置环境变量
-在根目录下创建 .env 文件：
+创建 `backend/.env` 文件（该文件被 Git 忽略，请勿提交密钥）：
 ```bash
 cp backend/.env.example backend/.env
+# Windows PowerShell: Copy-Item backend/.env.example backend/.env
 ```
 打开`backend/.env`文件，填入你的API_KEY等信息：
 ```bash
 LLM_API_KEY=your_llm_api_key_here
-LLM_BASE_URL=your_llm_base_url_here # https://api.deepseek.com/v1
-LLM_MODEL_NAME=your_model_name_here # deepseek-chat
+LLM_BASE_URL=https://api.deepseek.com/v1
+LLM_MODEL_NAME=deepseek-chat
+LLM_PROVIDER=deepseek
 
 TAVILY_API_KEY=your_key_here
 ```
-### 3. 运行单元测试
-```bash
-pytest -s tests/test_graph.py # 也可以运行其他测试文件
-```
-可以更改测试文件内的输入以测试智能体对不同输入的反应。
-## 当前进度
-- 已配置好`docker`的基础设施。但要等实现前端等部分后才能实现一键打包运行。
-- 前端的`vue`框架有待完善。
-- 提示词有待完善。
-- 工具的数量和功能性有待完善。
+`TAVILY_API_KEY` 用于实时搜索和天气；未配置时仍可生成行程草案。`TEACH_*` 仅在运行 DSPy 优化时需要。修改配置后重启后端。
 
->更新:  `2025-03-25`
+### 3. 构建前端并启动
+
+```bash
+cd frontend/one-click-frontend
+npm ci
+npm run build
+cd ../..
+python -m backend
+```
+
+- 旅行规划界面：http://127.0.0.1:8000/
+- API 文档：http://127.0.0.1:8000/docs
+- 原调试页面：http://127.0.0.1:8000/debug
+
+开发前端时，可在 `frontend/one-click-frontend` 运行 `npm run dev`，打开 http://127.0.0.1:5173/。开发服务器将 API 请求代理到本机 8000 端口，后端需同时运行。前端改动后重新构建，再刷新 8000 端口页面即可查看。
+
+### 4. 运行离线测试
+
+```bash
+python -m pytest tests/test_local_api.py tests/test_attraction_recommendation.py tests/test_travel_metric.py -q
+```
+
+以上 20 项测试使用模型替身或模拟数据，不消耗 API 额度，涵盖接口、工具循环、连续补充、旅程隔离和评分逻辑。真实模型与搜索调用需要有效密钥；原有部分测试仍需按当前工具接口更新。
+
+## 当前进度
+- 已提供 FastAPI 启动入口、Vue 界面和携带上下文的连续补充。
+- 会话数据保存在浏览器，尚未接入服务端持久化或 LangGraph checkpointer；不同浏览器不共享历史。
+- 景点推荐和票务工具的底层接口仍是占位实现，不能完成真实查询或预订。
+- DSPy 优化脚本与结果尚未接入主 Graph。
+- Docker 配置尚未包含前端构建步骤。
+
+>更新:  `2026-11-03`

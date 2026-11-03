@@ -3,6 +3,7 @@ from langchain.tools import tool
 from langgraph.prebuilt import ToolNode
 from pydantic import BaseModel, Field
 from backend.app.core import get_llm
+from backend.config import settings
 from datetime import date
 from backend.app.utils.travel_intent_parser import TravelIntentReport, get_TravelIntentReport
 from backend.app.utils.weather_parser import search_weather_and_parse, WeatherReport
@@ -20,6 +21,9 @@ def merge_travel_intent(old: Optional[TravelIntentReport], new: TravelIntentRepo
     # 提取新数据中非空的字段（LLM 本次发现的补全）
     new_data = new.model_dump(exclude_unset=True, exclude_none=True)
     for key, value in new_data.items():
+        # 补充信息时，模型返回的空默认值不应抹去已经确认的字段。
+        if value == "" or value == []:
+            continue
         if isinstance(value, set):
             # set去重合并
             updated_data[key] = (updated_data.get(key) or set()) | value
@@ -85,8 +89,22 @@ async def model_call(state:State) :
     weather_hint = ""
     if "search_weather_and_parse" in called_tools:
         weather_hint = "【提示】你在本轮操作中已经更新了天气数据，你无需再次查询天气，但是最终给用户的回复中应该提及这个天气数据（并给出出行建议）。"
+    capability_hint = (
+        "\n当前景点推荐与票务服务尚未接入真实数据，请勿调用 recommend_attractions、get_ticket_info、book_attraction_ticket。"
+        "可以依据常识提供行程草案，但不能声称已经核验价格、库存或完成预订，也不要主动承诺代订。"
+        "回答面向旅行者：用简洁、温和的语言解释能力限制，不展示内部接口名称、配置变量或技术报错。"
+    )
+    if not settings.TAVILY_API_KEY or settings.TAVILY_API_KEY.startswith("your_"):
+        capability_hint += (
+            "当前实时天气与联网搜索尚未开启，请勿调用 web_search、search_weather_and_parse。"
+            "如需实时信息，简要说明暂时无法核实，并建议出行前确认；其余行程可以正常提供建议。"
+        )
     system_prompt = SystemMessage(
         "你是一个专业的旅游助手。请根据当前的系统状态和聊天记录回答用户。"
+        "用户可以连续补充或修改同一趟旅程。最新确认的信息优先，未修改的信息继续保留。"
+        "如果本轮补充了出发地、日期、预算、人数或偏好，请先调用 get_TravelIntentReport 更新状态。"
+        "调用时将历史中用户已确认的需求与本轮修订合并为完整的 query，不要把你之前建议的选项视为用户已经确认。"
+        "然后基于更新后的信息调整行程，不要重复追问已经明确提供的内容。"
         f"\n今天的日期是：{date.today()} (星期{date.today().strftime('%A')})。"
         "请先将用户输入中的相对时间（如明天、下周三）翻译为绝对时间，调用工具时也请只输入绝对时间（如：2026.4.1 上海天气预报）以获得更精准的输出。"
         f"\n\n--- 系统当前感知到的状态 ---"
@@ -97,6 +115,7 @@ async def model_call(state:State) :
         "\n请注意：如果你感知到的数据（如天气数据）与行程意图不匹配，可以调用工具更新；" \
         "\n如果行程意图中有信息缺失，可以追问。" \
         f"{weather_hint}"
+        f"{capability_hint}"
     )
     response = await model.ainvoke([system_prompt] + state["messages"])
     return {"messages": [response]}
