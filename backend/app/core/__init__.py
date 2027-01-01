@@ -38,11 +38,17 @@ class LLMManager:
             # 使用 LangChain 0.2.0+ 的 init_chat_model
             cls._llm_instance = init_chat_model(
                 model=settings.LLM_MODEL_NAME,
+                model_provider=settings.LLM_PROVIDER,
                 api_key=settings.LLM_API_KEY,
                 base_url=settings.LLM_BASE_URL,
                 temperature=temperature if temperature is not None else getattr(settings, 'LLM_TEMPERATURE', 0.5),
                 max_tokens=2000,
-                request_timeout=60
+                request_timeout=60,
+                model_kwargs={
+                    "extra_body": {
+                        "thinking": {"type": "disabled"} # 关掉思考模式，API 不会再校验 reasoning_content
+                    }
+                }
             )
             
             logger.info("✓ LLM 初始化成功")

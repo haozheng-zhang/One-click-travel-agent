@@ -246,7 +246,7 @@ if __name__ == "__main__":
         task_model=student_lm,
         init_temperature = 1.0, # 思维更发散
         # num_candidates=10, 
-        num_threads=24,
+        num_threads=4,
         auto="light"
     )
 

@@ -32,17 +32,17 @@ class Settings(BaseSettings):
     
     # ========== LLM 通用配置 ==========
     # 用户可自由设置这些通用字段
-    LLM_API_KEY: Optional[str] = None        # 通用 API Key
-    LLM_BASE_URL: Optional[str] = None       # 通用 API 地址
-    LLM_MODEL_NAME: str=""          # 通用模型名称
-    LLM_PROVIDER:str=""  
+    LLM_API_KEY: str | None = None       # 通用 API Key
+    LLM_PROVIDER: str | None = None
+    LLM_BASE_URL: str | None = None      # 通用 API 地址
+    LLM_MODEL_NAME:str =""    # 通用模型名称
 
-    TEACH_API_KEY:Optional[str] = None
-    TEACH_BASE_URL:Optional[str] = None
+    TEACH_API_KEY:str | None = None
+    TEACH_BASE_URL:str | None = None
     TEACH_MODEL_NAME:str=""  
     TEACH_PROVIDER:str=""  
 
-    TAVILY_API_KEY: Optional[str] = None
+    TAVILY_API_KEY: str | None = None
     
     # LangChain 配置
     LANGCHAIN_VERBOSE: bool = True
